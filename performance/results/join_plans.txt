@@ -1,0 +1,60 @@
+=== sort_merge ===
+== Physical Plan ==
+TakeOrderedAndProject(limit=5, orderBy=[youngest_win_age#915L ASC NULLS FIRST,player_name#899 ASC NULLS FIRST], output=[player_name#899,youngest_win_age#915L])
++- *(6) HashAggregate(keys=[player_name#899], functions=[min(winner_age#892L)])
+   +- Exchange hashpartitioning(player_name#899, 200), ENSURE_REQUIREMENTS, [plan_id=411]
+      +- *(5) HashAggregate(keys=[player_name#899], functions=[partial_min(winner_age#892L)])
+         +- *(5) Project [(FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) AS winner_age#892L, concat_ws( , name_first#163, name_last#164) AS player_name#899]
+            +- *(5) SortMergeJoin [knownfloatingpointnormalized(normalizenanandzero(winner_id#7))], [knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double)))], Inner, (((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) >= 14) AND ((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) <= 60))
+               :- *(2) Sort [knownfloatingpointnormalized(normalizenanandzero(winner_id#7)) ASC NULLS FIRST], false, 0
+               :  +- Exchange hashpartitioning(knownfloatingpointnormalized(normalizenanandzero(winner_id#7)), 200), ENSURE_REQUIREMENTS, [plan_id=393]
+               :     +- *(1) Project [tourney_date#5, winner_id#7]
+               :        +- *(1) Filter (((isnotnull(tourney_level#4) AND (tourney_level#4 = G)) AND isnotnull(tourney_date#5)) AND isnotnull(winner_id#7))
+               :           +- *(1) ColumnarToRow
+               :              +- FileScan parquet [tourney_level#4,tourney_date#5,winner_id#7] Batched: true, DataFilters: [isnotnull(tourney_level#4), (tourney_level#4 = G), isnotnull(tourney_date#5), isnotnull(winner_i..., Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/matches.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(tourney_level), EqualTo(tourney_level,G), IsNotNull(tourney_date), IsNotNull(winner_id)], ReadSchema: struct<tourney_level:string,tourney_date:double,winner_id:double>
+               +- *(4) Sort [knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double))) ASC NULLS FIRST], false, 0
+                  +- Exchange hashpartitioning(knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double))), 200), ENSURE_REQUIREMENTS, [plan_id=402]
+                     +- *(3) Filter (isnotnull(dob#166) AND isnotnull(player_id#162L))
+                        +- *(3) ColumnarToRow
+                           +- FileScan parquet [player_id#162L,name_first#163,name_last#164,dob#166] Batched: true, DataFilters: [isnotnull(dob#166), isnotnull(player_id#162L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/players.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(dob), IsNotNull(player_id)], ReadSchema: struct<player_id:bigint,name_first:string,name_last:string,dob:double>
+
+
+
+=== broadcast ===
+== Physical Plan ==
+TakeOrderedAndProject(limit=5, orderBy=[youngest_win_age#1200L ASC NULLS FIRST,player_name#1184 ASC NULLS FIRST], output=[player_name#1184,youngest_win_age#1200L])
++- *(3) HashAggregate(keys=[player_name#1184], functions=[min(winner_age#1177L)])
+   +- Exchange hashpartitioning(player_name#1184, 200), ENSURE_REQUIREMENTS, [plan_id=1305]
+      +- *(2) HashAggregate(keys=[player_name#1184], functions=[partial_min(winner_age#1177L)])
+         +- *(2) Project [(FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) AS winner_age#1177L, concat_ws( , name_first#163, name_last#164) AS player_name#1184]
+            +- *(2) BroadcastHashJoin [knownfloatingpointnormalized(normalizenanandzero(winner_id#7))], [knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double)))], Inner, BuildRight, (((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) >= 14) AND ((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) <= 60)), false
+               :- *(2) Project [tourney_date#5, winner_id#7]
+               :  +- *(2) Filter (((isnotnull(tourney_level#4) AND (tourney_level#4 = G)) AND isnotnull(tourney_date#5)) AND isnotnull(winner_id#7))
+               :     +- *(2) ColumnarToRow
+               :        +- FileScan parquet [tourney_level#4,tourney_date#5,winner_id#7] Batched: true, DataFilters: [isnotnull(tourney_level#4), (tourney_level#4 = G), isnotnull(tourney_date#5), isnotnull(winner_i..., Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/matches.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(tourney_level), EqualTo(tourney_level,G), IsNotNull(tourney_date), IsNotNull(winner_id)], ReadSchema: struct<tourney_level:string,tourney_date:double,winner_id:double>
+               +- BroadcastExchange HashedRelationBroadcastMode(List(knownfloatingpointnormalized(normalizenanandzero(cast(input[0, bigint, false] as double)))),false), [plan_id=1299]
+                  +- *(1) Filter (isnotnull(dob#166) AND isnotnull(player_id#162L))
+                     +- *(1) ColumnarToRow
+                        +- FileScan parquet [player_id#162L,name_first#163,name_last#164,dob#166] Batched: true, DataFilters: [isnotnull(dob#166), isnotnull(player_id#162L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/players.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(dob), IsNotNull(player_id)], ReadSchema: struct<player_id:bigint,name_first:string,name_last:string,dob:double>
+
+
+
+=== shuffle_hash ===
+== Physical Plan ==
+TakeOrderedAndProject(limit=5, orderBy=[youngest_win_age#1485L ASC NULLS FIRST,player_name#1469 ASC NULLS FIRST], output=[player_name#1469,youngest_win_age#1485L])
++- *(4) HashAggregate(keys=[player_name#1469], functions=[min(winner_age#1462L)])
+   +- Exchange hashpartitioning(player_name#1469, 200), ENSURE_REQUIREMENTS, [plan_id=2018]
+      +- *(3) HashAggregate(keys=[player_name#1469], functions=[partial_min(winner_age#1462L)])
+         +- *(3) Project [(FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) AS winner_age#1462L, concat_ws( , name_first#163, name_last#164) AS player_name#1469]
+            +- *(3) ShuffledHashJoin [knownfloatingpointnormalized(normalizenanandzero(winner_id#7))], [knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double)))], Inner, BuildRight, (((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) >= 14) AND ((FLOOR((tourney_date#5 / 10000.0)) - FLOOR((dob#166 / 10000.0))) <= 60))
+               :- Exchange hashpartitioning(knownfloatingpointnormalized(normalizenanandzero(winner_id#7)), 200), ENSURE_REQUIREMENTS, [plan_id=2006]
+               :  +- *(1) Project [tourney_date#5, winner_id#7]
+               :     +- *(1) Filter (((isnotnull(tourney_level#4) AND (tourney_level#4 = G)) AND isnotnull(tourney_date#5)) AND isnotnull(winner_id#7))
+               :        +- *(1) ColumnarToRow
+               :           +- FileScan parquet [tourney_level#4,tourney_date#5,winner_id#7] Batched: true, DataFilters: [isnotnull(tourney_level#4), (tourney_level#4 = G), isnotnull(tourney_date#5), isnotnull(winner_i..., Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/matches.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(tourney_level), EqualTo(tourney_level,G), IsNotNull(tourney_date), IsNotNull(winner_id)], ReadSchema: struct<tourney_level:string,tourney_date:double,winner_id:double>
+               +- Exchange hashpartitioning(knownfloatingpointnormalized(normalizenanandzero(cast(player_id#162L as double))), 200), ENSURE_REQUIREMENTS, [plan_id=2012]
+                  +- *(2) Filter (isnotnull(dob#166) AND isnotnull(player_id#162L))
+                     +- *(2) ColumnarToRow
+                        +- FileScan parquet [player_id#162L,name_first#163,name_last#164,dob#166] Batched: true, DataFilters: [isnotnull(dob#166), isnotnull(player_id#162L)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/home/claude/project/data/cleaned/players.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(dob), IsNotNull(player_id)], ReadSchema: struct<player_id:bigint,name_first:string,name_last:string,dob:double>
+
+

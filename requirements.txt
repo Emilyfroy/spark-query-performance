@@ -1,0 +1,8 @@
+pyspark==3.5.1
+findspark==2.0.1
+openpyxl==3.1.5
+pandas==2.2.2
+matplotlib==3.9.2
+
+# benchmark/ only — generates the TPC-H tables via DuckDB's dbgen extension
+duckdb==1.1.3

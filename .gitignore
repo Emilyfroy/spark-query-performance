@@ -1,0 +1,28 @@
+# Data — downloaded, never committed (see each module's README)
+data/
+*/data/
+*.zip
+*.parquet
+*.csv
+*.db
+
+# Spark
+spark-warehouse/
+metastore_db/
+derby.log
+*.crc
+_SUCCESS
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Office lock files
+~$*
